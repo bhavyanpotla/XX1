@@ -32,6 +32,53 @@ try Sarvam first and fall back to Gemini. Speech synthesis uses Sarvam and falls
 back to the browser's own voice. Without keys the pages still load and render
 normally; only the AI calls return an error.
 
+## Deploy
+
+The repo ships config for three targets. In all of them the keys belong in the
+host's environment variables — never in a file that gets committed.
+
+### Netlify
+
+`netlify.toml` is already set up: `public/` is published as-is, the four files in
+`netlify/functions/` become serverless functions, `/api/*` is redirected to them,
+and the clean URLs the pages link to (`/translate`, `/classroom/teacher`, …) are
+mapped.
+
+1. New site → import `XX1`.
+2. Build command stays as the no-op in `netlify.toml`; publish directory `public`.
+3. Site configuration → Environment variables → add `SARVAM_KEYS` and/or
+   `GEMINI_KEYS` (comma-separate several keys to rotate between them).
+4. Deploy.
+
+### Vercel
+
+`vercel.json` sets `outputDirectory: public`, turns on `cleanUrls` and gives the
+functions a 60s duration. The files in `api/` are the Vercel handlers.
+
+1. Add New → Project → import `XX1`. Framework preset: **Other**. No build command.
+2. Settings → Environment Variables → `SARVAM_KEYS`, `GEMINI_KEYS`.
+3. Deploy.
+
+### Any Node host / Docker
+
+`node server.js` is all it needs — Render, Railway, Fly.io, Cloud Run, a VPS:
+
+```bash
+docker build -t vedu .
+docker run -p 3000:3000 -e SARVAM_KEYS=... -e GEMINI_KEYS=... vedu
+```
+
+Or run `node server.js` directly with `PORT` set. This target has no function
+timeout, which matters for the reason below.
+
+### Serverless timeouts
+
+Translation and TTS calls are allowed 25–30s and quiz/lesson generation 40s. A
+serverless function that is cut off before the model replies returns an error to
+the page. Free tiers are the tightest; if quiz or lesson generation fails in
+production but works locally, raise the function timeout on your plan or move to
+the Docker/Node target.
+
 ## Pages
 
 | Route | File | What it does |
@@ -54,8 +101,13 @@ browser.
 
 ```
 server.js              Node HTTP server: static files, clean URLs, JSON API
-api/                   POST /api/translate, /api/tts, /api/quiz, /api/lesson
+lib/routes/            the four request handlers — the logic, shared by all targets
 lib/                   server helpers: key pool, Sarvam/Gemini chat, prompts
+api/                   Vercel handlers wrapping lib/routes
+netlify/functions/     Netlify handlers wrapping lib/routes
+netlify.toml           Netlify config: publish dir, functions, clean URLs
+vercel.json            Vercel config: output dir, clean URLs, duration
+Dockerfile             image for any Node host
 public/
   *.html               one file per route
   css/base.css         fonts, resets, body defaults

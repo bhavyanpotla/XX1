@@ -32,10 +32,10 @@ const path = require("path");
   }
 })();
 
-const translate = require("./api/translate");
-const tts = require("./api/tts");
-const quiz = require("./api/quiz");
-const lesson = require("./api/lesson");
+const translate = require("./lib/routes/translate");
+const tts = require("./lib/routes/tts");
+const quiz = require("./lib/routes/quiz");
+const lesson = require("./lib/routes/lesson");
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");

@@ -1,24 +1,29 @@
-const { askSarvamJSON, LANG_NAMES } = require("../lib/sarvamChat");
+/**
+ * Vercel serverless adapter for /api/lesson.
+ * The request logic lives in lib/routes/lesson.js and is shared with
+ * server.js and the Netlify function.
+ */
+const route = require("../lib/routes/lesson");
 
-module.exports = async function lesson({ topic, grade, language, question }) {
-  try {
-    if (!topic || !LANG_NAMES[language]) {
-      return { status: 500, error: "Invalid input" };
+module.exports = async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+  let body = req.body;
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body || "{}");
+    } catch {
+      res.status(400).json({ error: "Invalid JSON body" });
+      return;
     }
-    const lang = LANG_NAMES[language];
-    const prompt = `You are a friendly school teacher. Teach the topic "${topic}" to a Grade ${grade} student.
-Write EVERYTHING in ${lang}, in its native script (no transliteration). Use simple words suited to Grade ${grade}. Be factually correct. Keep technical terms accurate (add the English term in brackets if there is no common word).
-${question ? `The student also asks: "${question}". Answer it in the explanation.` : ""}
-Return ONLY this JSON:
-{"explanation": "string (3-5 short paragraphs)", "keyPoints": ["string", "string", "string", "string"], "example": "string (one real-life example)"}`;
-
-    const out = await askSarvamJSON(prompt);
-    return {
-      explanation: String(out.explanation || ""),
-      keyPoints: Array.isArray(out.keyPoints) ? out.keyPoints.map(String) : [],
-      example: String(out.example || ""),
-    };
+  }
+  try {
+    const result = (await route(body || {})) || {};
+    const { status = 200, ...payload } = result;
+    res.status(status).json(payload);
   } catch (e) {
-    return { status: 500, error: e instanceof Error ? e.message : "Lesson failed" };
+    res.status(500).json({ error: e instanceof Error ? e.message : "Request failed" });
   }
 };
