@@ -1,164 +1,242 @@
-# VEdu — plain HTML / CSS / JavaScript
+# VEdu — Vernacular Education & Real-Time Translation Platform
 
-An AI-powered multilingual education platform for Indian classrooms, ported from a
-Next.js 16 + React 19 + TypeScript codebase into **plain HTML, CSS and JavaScript**
-with no framework, no bundler and no build step. The design, layout, copy, icons,
-colours and animations are unchanged from the original.
+> An AI-supported education platform for mother-tongue learning, translation, lesson assistance and interactive learning activities.
 
-> Translate, explain, quiz and caption — in eight Indian languages.
+**Tech focus:** Web • Generative AI • Prompt Engineering • Analytics
 
 ---
 
-## Run it
+## 1. Problem Statement
 
-```bash
-node server.js          # http://localhost:3000
-PORT=8080 node server.js
+**Vernacular Education & Real-Time Translation Platform**
+
+India has hundreds of millions of school students, yet most high-quality study material and a large share of classroom teaching is delivered in English or Hindi. For a child whose home language is Tamil, Telugu, Bengali, Marathi, Gujarati or Kannada, this creates a double burden: they must learn the *subject* and the *language of instruction* at the same time.
+
+The result is familiar in many classrooms:
+
+- Students understand concepts better when taught in their mother tongue, but learning material in that language is limited.
+- A teacher speaking in one language cannot easily serve a class whose students are most comfortable in different languages.
+- Printed and PDF study material is often available in only one language.
+- Teachers have little time to prepare level-appropriate explanations and quizzes for every topic.
+- There is little visibility into how students are actually learning.
+
+**The challenge:** build a web platform that uses Generative AI to translate, explain and assess content in Indian languages, in real time, at the right grade level.
+
+---
+
+## 2. Our Solution
+
+VEdu is a web application that brings multilingual learning tools together in one place. It uses Generative AI with carefully designed prompts to:
+
+- **Translate** text and study material between English and seven Indian languages.
+- **Explain** any topic as a friendly teacher would, in the student's mother tongue, at the right grade level.
+- **Assess** understanding with automatically generated multiple-choice quizzes.
+- **Translate a teacher's speech live** so every student can follow the lesson in their own language.
+- **Track** learning activity through a simple analytics dashboard.
+
+### Supported languages
+
+| Language | Native name |
+|---|---|
+| English | English |
+| Hindi | हिन्दी |
+| Bengali | বাংলা |
+| Marathi | मराठी |
+| Telugu | తెలుగు |
+| Tamil | தமிழ் |
+| Gujarati | ગુજરાતી |
+| Kannada | ಕನ್ನಡ |
+
+---
+
+## 3. Why It Matters (Importance)
+
+| Impact area | How VEdu helps |
+|---|---|
+| **Better understanding** | Students learn concepts in the language they think in, instead of decoding a second language first. |
+| **Equity of access** | Rural and regional-language students get the same quality of explanations as English-medium students. |
+| **Teacher support** | Teachers get instant explanations, examples and quizzes instead of spending hours preparing them. |
+| **Inclusive classrooms** | One teacher can teach one lesson while each student reads it in their preferred language. |
+| **Preserving mother tongues** | Technical subjects are taught in native scripts, supporting the use of regional languages in education. |
+| **Data-driven learning** | Analytics show what students are practising and where to focus. |
+| **Low barrier to entry** | Runs in a normal browser. No app install, no special hardware. |
+
+---
+
+## 4. Key Features
+
+### 4.1 Text Translation (`/translate`)
+Translate text across all eight languages. Translated output can be played back as speech using text-to-speech, with a fallback to the browser's built-in voice.
+
+### 4.2 AI Lesson Explainer (`/lesson`)
+Enter a **topic**, choose a **language** and a **grade**, and optionally ask a specific question. The AI returns:
+- a short, grade-appropriate explanation,
+- key points to remember,
+- a relatable real-life example.
+
+Everything is written in the native script (no transliteration), and technical terms are kept accurate, with the English term in brackets where no common word exists.
+
+### 4.3 AI Quiz Generator (`/quiz`)
+Generates multiple-choice questions on any topic, in any supported language and grade, with instant scoring so students can check their understanding.
+
+### 4.4 PDF Translator (`/pdf`)
+Upload a PDF and translate it page by page, making textbooks and worksheets usable in a student's mother tongue.
+
+### 4.5 Live Classroom with Real-Time Translation
+- The **teacher console** (`/classroom/teacher`) converts speech to text and sends each sentence to the class as it is spoken.
+- The **student display** (`/classroom/display`) shows the lesson live. Each student picks their language and sees the translation as the teacher speaks.
+- Each class is an isolated room identified by a code (for example `K7QM2X`), so many classes can run at once on different devices.
+
+### 4.6 Accounts and Classes (`/login`, `/classes`)
+- Sign up as a **teacher** or **student** with email verification (6-digit OTP).
+- Teachers create classes and share the join code or link (`/join/CODE`).
+- Students join using the code.
+
+### 4.7 Learning Analytics Dashboard (`/dashboard`)
+Visualises learning activity (translations, lessons, quizzes) so users can see their progress over time.
+
+---
+
+## 5. How It Works
+
+```
+ Student / Teacher (browser)
+          │
+          │  HTML + CSS + JavaScript (no framework, no build step)
+          ▼
+ ┌─────────────────────────────────────────────────────┐
+ │                 Node.js server (server.js)          │
+ │                                                     │
+ │  Static pages ──────────────────────────► /public   │
+ │  AI routes: /api/translate /api/lesson              │
+ │             /api/quiz      /api/tts                 │
+ │  Auth + classes + live sync (SSE) ──► lib/*         │
+ └───────────────┬─────────────────────────────────────┘
+                 │ prompts
+                 ▼
+     Generative AI providers
+     Sarvam AI (primary)  →  Google Gemini (fallback)
 ```
 
-Only Node 18+ is required. There is nothing to install to run the app.
+### Step-by-step flow
 
-To make the AI features work, copy `.env.example` to `.env` and add keys:
+1. **Input:** The user enters text, a topic, a PDF or speaks in the classroom.
+2. **Prompt engineering:** The server builds a structured prompt that includes the topic, target language, grade level and strict output rules (native script, accurate terms, JSON format).
+3. **AI generation:** The request goes to Sarvam AI first. If it fails or a key is exhausted, it falls back to Google Gemini. Several API keys can be rotated automatically.
+4. **Validation:** The server checks and cleans the AI's JSON response before sending it to the page.
+5. **Display:** The page renders the translation, lesson or quiz, and can read it aloud.
+6. **Live classroom:** Each sentence from the teacher is posted to the server and pushed over Server-Sent Events to *only* the students in that class, where it is translated for each student's chosen language.
+7. **Analytics:** Activity is recorded locally and shown on the dashboard.
 
-```bash
-cp .env.example .env
-# then edit:
-# SARVAM_KEYS=key1,key2
-# GEMINI_KEYS=key1
-```
+### Prompt engineering highlights
+- Role prompting: the model acts as an encouraging school teacher for a specific grade.
+- Constrained output: responses must be valid JSON with fixed fields (explanation, key points, example, quiz options).
+- Language control: native script only, no transliteration, technical terms preserved.
+- Grade adaptation: vocabulary and depth change with the student's grade.
 
-Both providers are optional but at least one is needed: translation and lessons
-try Sarvam first and fall back to Gemini. Speech synthesis uses Sarvam and falls
-back to the browser's own voice. Without keys the pages still load and render
-normally; only the AI calls return an error.
+---
 
-## Deploy
+## 6. Technology Stack
 
-The repo ships config for three targets. In all of them the keys belong in the
-host's environment variables — never in a file that gets committed.
+| Layer | Technology |
+|---|---|
+| Frontend | Plain HTML, CSS, JavaScript; Tailwind utilities (prebuilt) |
+| Backend | Node.js (zero dependencies) |
+| Generative AI | Sarvam AI (primary), Google Gemini (fallback) |
+| Speech | Browser speech recognition, Sarvam TTS with browser-voice fallback |
+| Real-time | Server-Sent Events (SSE), scoped per class |
+| Auth | scrypt password hashing, HttpOnly session cookies, email OTP |
+| Storage | JSON file store (`DATA_DIR/db.json`) |
+| Deployment | Docker, any Node host, or Netlify/Vercel for AI pages only |
 
-### Netlify
+---
 
-`netlify.toml` is already set up: `public/` is published as-is, the four files in
-`netlify/functions/` become serverless functions, `/api/*` is redirected to them,
-and the clean URLs the pages link to (`/translate`, `/classroom/teacher`, …) are
-mapped.
+## 7. Getting Started
 
-1. New site → import `XX1`.
-2. Build command stays as the no-op in `netlify.toml`; publish directory `public`.
-3. Site configuration → Environment variables → add `SARVAM_KEYS` and/or
-   `GEMINI_KEYS` (comma-separate several keys to rotate between them).
-4. Deploy.
+### Requirements
+Node.js 18 or newer. No packages to install.
 
-### Vercel
-
-`vercel.json` sets `outputDirectory: public`, turns on `cleanUrls` and gives the
-functions a 60s duration. The files in `api/` are the Vercel handlers.
-
-1. Add New → Project → import `XX1`. Framework preset: **Other**. No build command.
-2. Settings → Environment Variables → `SARVAM_KEYS`, `GEMINI_KEYS`.
-3. Deploy.
-
-### Any Node host / Docker
-
-`node server.js` is all it needs — Render, Railway, Fly.io, Cloud Run, a VPS:
+### Run locally
 
 ```bash
-docker build -t vedu .
-docker run -p 3000:3000 -e SARVAM_KEYS=... -e GEMINI_KEYS=... vedu
+cp .env.example .env     # add your API keys
+node server.js           # http://localhost:3000
 ```
 
-Or run `node server.js` directly with `PORT` set. This target has no function
-timeout, which matters for the reason below.
+### Environment variables
 
-### Serverless timeouts
+```
+SARVAM_KEYS=key1,key2    # comma-separate to rotate
+GEMINI_KEYS=key1
+SMTP_HOST=smtp.gmail.com # leave empty to print OTP codes in the terminal
+SMTP_PORT=465
+SMTP_USER=yourname@gmail.com
+SMTP_PASS=your-app-password
+MAIL_FROM=VEdu <yourname@gmail.com>
+DATA_DIR=./data
+```
 
-Translation and TTS calls are allowed 25–30s and quiz/lesson generation 40s. A
-serverless function that is cut off before the model replies returns an error to
-the page. Free tiers are the tightest; if quiz or lesson generation fails in
-production but works locally, raise the function timeout on your plan or move to
-the Docker/Node target.
+At least one of `SARVAM_KEYS` or `GEMINI_KEYS` is needed for the AI features.
 
-## Pages
+### Share it publicly from your own computer (free)
 
-| Route | File | What it does |
-|---|---|---|
-| `/` | `public/index.html` | Landing page with the animated language dial |
-| `/translate` | `public/translate.html` | Text translation across 8 languages |
-| `/lesson` | `public/lesson.html` | AI lesson explainer by topic, language and grade |
-| `/quiz` | `public/quiz.html` | AI-generated multiple-choice quiz with scoring |
-| `/pdf` | `public/pdf.html` | Upload a PDF, translate it page by page |
-| `/dashboard` | `public/dashboard.html` | Learning analytics from local activity |
-| `/classroom` | `public/classroom.html` | Live classroom overview |
-| `/classroom/teacher` | `public/classroom-teacher.html` | Speech-to-text teacher console |
-| `/classroom/display` | `public/classroom-display.html` | Full-screen student display |
+```bash
+node server.js
+cloudflared tunnel --url http://localhost:3000
+```
 
-The teacher console and the student display talk to each other over a browser
-`BroadcastChannel` (`vedu-classroom`), so open both in two tabs of the same
-browser.
+This gives a public HTTPS link that works for the full app, including login and live classes, while your computer is on.
 
-## How it is put together
+---
+
+## 8. Deployment Options
+
+| Target | AI pages | Login + live classes | Notes |
+|---|---|---|---|
+| Local + Cloudflare Tunnel | Yes | Yes | Free, only while your computer is on |
+| Docker / VPS / Render / Railway / Fly.io | Yes | Yes | Needs a persistent disk at `DATA_DIR` |
+| Netlify / Vercel | Yes | No | Serverless functions cannot hold live connections |
+
+Live classroom sync needs one long-running Node process, which is why a plain static or serverless host is not enough for the full app.
+
+---
+
+## 9. Project Structure
 
 ```
 server.js              Node HTTP server: static files, clean URLs, JSON API
-lib/routes/            the four request handlers — the logic, shared by all targets
-lib/                   server helpers: key pool, Sarvam/Gemini chat, prompts
-api/                   Vercel handlers wrapping lib/routes
-netlify/functions/     Netlify handlers wrapping lib/routes
-netlify.toml           Netlify config: publish dir, functions, clean URLs
-vercel.json            Vercel config: output dir, clean URLs, duration
-Dockerfile             image for any Node host
-public/
-  *.html               one file per route
-  css/base.css         fonts, resets, body defaults
-  css/navbar.css       shared navbar (verbatim from the original component)
-  css/tailwind.css     prebuilt Tailwind utilities used by the pages
-  css/<page>.css       each page's own styles, verbatim from its <style> block
-  js/shared.js         window.VEdu: languages, activity tracker, speech,
-                       BroadcastChannel, PDF text extraction
-  js/navbar.js         injects the shared navbar into #navbar
-  js/<page>.js         each page's behaviour
+lib/routes/            Handlers for translate, lesson, quiz and TTS
+lib/                   Auth, classes, mailer, store, key pool, prompts, languages
+api/                   Vercel handlers
+netlify/functions/     Netlify handlers
+public/                HTML pages, CSS and JavaScript
+Dockerfile             Image for any Node host
 ```
 
-### Styling
+---
 
-Each page keeps its original `class` names and its original `<style>` block,
-copied byte for byte into `css/<page>.css`. Tailwind utilities are loaded twice:
-from the Tailwind Play CDN (so nothing has to be built) and from
-`css/tailwind.css`, a prebuilt copy of exactly the utilities these pages use. The
-prebuilt sheet means the design still renders correctly when the CDN is blocked
-or the site is opened offline.
+## 10. Security and Privacy
 
-If you add new Tailwind classes, regenerate that sheet:
+- Passwords are hashed with scrypt and a per-user salt.
+- Sessions use random tokens in HttpOnly, SameSite=Lax cookies.
+- OTP codes are HMAC-hashed and rate limited.
+- Login, OTP and class-join attempts are rate limited.
+- POST requests must be same-origin JSON.
+- API keys live in environment variables and are never committed.
 
-```bash
-npm install
-npm run build:css
-```
+---
 
-### What changed in the port
+## 11. Future Scope
 
-* React components became plain markup plus a small IIFE per page; `useState` and
-  `useEffect` became variables and explicit render calls. Behaviour, timings and
-  thresholds are unchanged.
-* `next/font` became a Google Fonts `<link>` with the same Noto Sans families and
-  the same `--f-en … --f-te` CSS variables.
-* `next/link` became `<a href>`; the server maps clean URLs (`/quiz`) to files.
-* `recharts` was not needed — the dashboard draws its own inline SVG, as the
-  original did.
-* `pdfjs-dist` is loaded from a CDN inside `VEdu.extractPages` instead of being
-  bundled.
-* Server route handlers were rewritten as plain Node handlers returning the same
-  JSON shapes and the same error messages.
+- More Indian languages (Malayalam, Punjabi, Odia, Assamese, Urdu and others).
+- Offline mode for low-connectivity schools.
+- Teacher-curated lesson libraries and class-wide progress reports.
+- Voice-based answers and pronunciation practice.
+- Handwriting and textbook-image translation (OCR).
+- Move the data store to a managed database for large-scale use.
 
-### Notes
+---
 
-* `app/api/dashboard/page.tsx` in the original was an older duplicate of the
-  dashboard page served at `/api/dashboard`. It was not ported; the current
-  dashboard is `/dashboard`.
-* The navbar is `position: absolute` and overlays the top of every page, exactly
-  as in the original — on the light PDF page it therefore sits over the heading.
+## 12. License
 
-## License
-
-MIT.
+MIT
